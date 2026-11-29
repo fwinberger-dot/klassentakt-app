@@ -28,6 +28,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         KTServer: $(KT_SERVER)
+        # Offline (Service Worker) geht in WKWebView nur mit App-Bound Domains. Navigation nur zu diesen Hosts (max. 10).
+        WKAppBoundDomains:
+          - klassentakt.ch
+          - staging.klassentakt.ch
+          - jobnavigator.ch
+          - login.microsoftonline.com
+          - login.microsoft.com
+          - login.live.com
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground

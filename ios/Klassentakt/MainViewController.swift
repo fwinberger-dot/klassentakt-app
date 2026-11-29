@@ -41,6 +41,8 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        // App-Bound Domains (Info.plist WKAppBoundDomains): erst damit läuft der Service Worker → Klassentakt startet auch ohne Netz.
+        config.limitsNavigationsToAppBoundDomains = true
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -180,7 +182,13 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
     static func isLogin(_ url: URL?) -> Bool { matches(host(url), loginHosts) }
     static func isGoogleAuth(_ url: URL?) -> Bool { matches(host(url), ["accounts.google.com"]) }
-    static func isGoogleStart(_ url: URL?) -> Bool { isApp(url) && (url?.path.hasPrefix("/auth/google/start") ?? false) }
+    static func isGoogleStart(_ url: URL?) -> Bool { oauthProvider(url) == "google" }
+    /// Anmeldung über Google oder Microsoft → im Systemfenster (ASWebAuthenticationSession), Rückgabe per Einmal-Code.
+    static func oauthProvider(_ url: URL?) -> String? {
+        guard isApp(url), let p = url?.path else { return nil }
+        for n in ["google", "microsoft"] where p.hasPrefix("/auth/\(n)/start") { return n }
+        return nil
+    }
     static func isScreen(_ url: URL?) -> Bool {
         guard let url = url, let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
         return c.queryItems?.contains { $0.name == "classroom" && $0.value == "1" } ?? false
@@ -303,10 +311,10 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         guard let scheme = url?.scheme?.lowercased() else { decisionHandler(.allow); return }
         if scheme == "about" || scheme == "file" || scheme == "blob" || scheme == "data" { decisionHandler(.allow); return }
         if scheme == "klassentakt", let url = url { decisionHandler(.cancel); handleDeepLink(url); return }
-        if Self.isGoogleStart(url) || Self.isGoogleAuth(url) {
+        if Self.oauthProvider(url) != nil || Self.isGoogleAuth(url) {
             decisionHandler(.cancel)
             closePopup()
-            startGoogleLogin()
+            startOAuthLogin(Self.oauthProvider(url) ?? "google")
             return
         }
         if Self.isApp(url) || Self.isLogin(url) { decisionHandler(.allow); return }
@@ -338,6 +346,12 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let ns = error as NSError
         if ns.code == NSURLErrorCancelled || ns.code == 102 /* Frame load interrupted */ { return }
+        // Host ausserhalb der App-Bound Domains (z. B. Schul-Login eines anderen Anbieters) → Safari
+        if ns.domain == WKErrorDomain && ns.code == WKError.Code.navigationAppBoundDomain.rawValue {
+            if let u = ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL { UIApplication.shared.open(u) }
+            if webView !== self.webView { closePopup() }
+            return
+        }
         showOffline(in: webView)
     }
 
@@ -356,7 +370,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let blank = url == nil || url?.absoluteString == "" || url?.absoluteString == "about:blank"
         let fromApp = Self.isApp(webView.url)
 
-        if Self.isGoogleStart(url) || Self.isGoogleAuth(url) { startGoogleLogin(); return nil }
+        if Self.oauthProvider(url) != nil || Self.isGoogleAuth(url) { startOAuthLogin(Self.oauthProvider(url) ?? "google"); return nil }
 
         // Datei in neuem Fenster (blob:/data:, z. B. PDF-Export mit target=_blank) → Vorschau/Teilen statt leerem Fenster
         if navigationAction.shouldPerformDownload || ["blob", "data"].contains(url?.scheme?.lowercased() ?? "") {
@@ -472,19 +486,22 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         }.resume()
     }
 
-    func startGoogleLogin() {
+    func startGoogleLogin() { startOAuthLogin("google") }
+
+    func startOAuthLogin(_ provider: String) {
         guard authSession == nil else { return }
         appLoginSupported { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
-                let a = UIAlertController(title: "Google-Anmeldung kommt bald",
-                                          message: "Google lässt die Anmeldung nicht in Apps zu. Wir bauen gerade den Weg über Safari. Bis dahin: mit Jobnavigator-Passwort oder E-Mail anmelden.",
+                let name = provider == "microsoft" ? "Microsoft" : "Google"
+                let a = UIAlertController(title: "\(name)-Anmeldung geht gerade nicht",
+                                          message: "Der Weg über das Anmeldefenster ist auf diesem Server noch nicht bereit. Bis dahin: mit Jobnavigator-Passwort oder E-Mail anmelden.",
                                           preferredStyle: .alert)
                 a.addAction(UIAlertAction(title: "OK", style: .default))
                 self.topController().present(a, animated: true)
                 return
             }
-            let start = URL(string: "https://\(Self.server)/auth/google/start?next=%2F&app=1")!
+            let start = URL(string: "https://\(Self.server)/auth/\(provider)/start?next=%2F&app=1")!
             let session = ASWebAuthenticationSession(url: start, callbackURLScheme: "klassentakt") { [weak self] url, _ in
                 self?.authSession = nil
                 if let url = url { self?.handleDeepLink(url) }

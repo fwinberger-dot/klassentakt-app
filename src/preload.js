@@ -10,7 +10,7 @@ if (trusted) {
     isShell: true,
     platform: process.platform,
     shellVersion: '0.4.0',
-    features: Object.freeze(['beamer', 'update']),
+    features: Object.freeze(['beamer', 'update', 'offline']),
     beamer: Object.freeze({
       // { open, fullscreen, onDisplay, awake, settings, displays:[{id,label,primary,internal}] }
       state: () => ipcRenderer.invoke('beamer:state'),

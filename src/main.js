@@ -169,7 +169,7 @@ function wireNavigation(wc) {
 
 /* ---------- Berechtigungen: nur für Klassentakt ---------- */
 function wirePermissions() {
-  const ok = ['media', 'fullscreen', 'clipboard-sanitized-write', 'notifications', 'screen-wake-lock', 'idle-detection'];
+  const ok = ['media', 'fullscreen', 'clipboard-sanitized-write', 'notifications', 'screen-wake-lock', 'idle-detection', 'persistent-storage'];
   session.defaultSession.setPermissionRequestHandler(async (wc, perm, cb, details) => {
     const origin = details.requestingUrl || wc.getURL();
     if (!isApp(origin) || !ok.includes(perm)) return cb(false);
