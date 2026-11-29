@@ -65,5 +65,8 @@
         ]
       }
     ]
+  },
+  "allowScripts": {
+    "electron@44.7.2": true
   }
 }
