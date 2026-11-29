@@ -165,7 +165,8 @@ extension MainViewController {
     func openScreen() {
         guard Self.isApp(webView.url) else { toast("Classroom Screen geht erst nach der Anmeldung"); return }
         let origin = TestMode.demoClass ? "'\(DemoScheme.scheme)://\(DemoScheme.host)'" : "location.origin"
-        webView.evaluateJavaScript("window.open(\(origin) + '/?classroom=1', 'wp_classroom')", completionHandler: nil)
+        // Wie der Knopf in der Web-App (openCSWindow): ohne Netz bekommt das Fenster die Daten von hier statt neu zu laden.
+        webView.evaluateJavaScript("typeof openCSWindow === 'function' && !(window.KT_SANDBOX) ? openCSWindow() : window.open(\(origin) + '/?classroom=1', 'wp_classroom')", completionHandler: nil)
     }
 
     /// Tastendruck im Screen nachstellen (csKey hört auf keydown am document).
