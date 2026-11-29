@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import AuthenticationServices
+import Security
 
 /// Hauptfenster: lädt klassentakt.ch. Klassentakt und Login-Anbieter bleiben in der App,
 /// alle anderen Links öffnen Safari.
@@ -418,8 +419,9 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     // MARK: Test-Server mit Basic-Auth (z.B. staging)
 
-    /// Zugang zum Test-Server: tippt man selbst ein, gilt nur, solange die App läuft. Nie im Build oder Repo.
-    private static var basicCredential: URLCredential?
+    /// Zugang zum Test-Server: tippt man einmal selbst ein, danach liegt er im Schlüsselbund dieses iPads
+    /// (nur dieses Gerät, nur der Test-Server, nie klassentakt.ch). Nie im Build oder Repo.
+    private static var basicCredential: URLCredential? = BasicStore.load(host: server)
 
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
@@ -428,6 +430,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
             completionHandler(.performDefaultHandling, nil); return
         }
         if challenge.previousFailureCount == 0, let c = Self.basicCredential { completionHandler(.useCredential, c); return }
+        if challenge.previousFailureCount > 0 { BasicStore.delete(host: ps.host); Self.basicCredential = nil }
         askBasic(host: ps.host, wrong: challenge.previousFailureCount > 0, completionHandler)
     }
 
@@ -437,13 +440,14 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.askBasic(host: host, wrong: wrong, done) }
             return
         }
-        let a = UIAlertController(title: "Test-Server", message: (wrong ? "Zugang stimmt nicht. " : "") + "\(host) ist geschützt. Zugang eingeben – gilt, bis die App beendet wird.", preferredStyle: .alert)
+        let a = UIAlertController(title: "Test-Server", message: (wrong ? "Zugang stimmt nicht. " : "") + "\(host) ist geschützt. Zugang einmal eingeben – das iPad merkt ihn sich.", preferredStyle: .alert)
         a.addTextField { $0.placeholder = "Benutzer"; $0.autocapitalizationType = .none; $0.autocorrectionType = .no; $0.textContentType = .username }
         a.addTextField { $0.placeholder = "Passwort"; $0.isSecureTextEntry = true; $0.textContentType = .password }
         a.addAction(UIAlertAction(title: "Abbrechen", style: .cancel) { _ in done(.cancelAuthenticationChallenge, nil) })
         a.addAction(UIAlertAction(title: "Anmelden", style: .default) { [weak a] _ in
             let c = URLCredential(user: a?.textFields?[0].text ?? "", password: a?.textFields?[1].text ?? "", persistence: .forSession)
             Self.basicCredential = c
+            BasicStore.save(host: host, user: c.user ?? "", password: c.password ?? "")
             done(.useCredential, c)
         })
         topController().present(a, animated: true)
@@ -548,4 +552,29 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
         guard m.name == "ktTop", let css = m.body as? String, let col = MainViewController.color(fromCSS: css) else { return }
         DispatchQueue.main.async { self.target?.setTopColor(col) }
     }
+}
+
+
+/// Zugang zum Test-Server im Schlüsselbund (nur dieses Gerät, nicht in iCloud, nie für klassentakt.ch).
+enum BasicStore {
+    private static func query(_ host: String) -> [String: Any] {
+        [kSecClass as String: kSecClassInternetPassword, kSecAttrServer as String: host,
+         kSecAttrProtocol as String: kSecAttrProtocolHTTPS, kSecAttrAuthenticationType as String: kSecAttrAuthenticationTypeHTTPBasic]
+    }
+    static func load(host: String) -> URLCredential? {
+        guard host != "klassentakt.ch" else { return nil }
+        var q = query(host); q[kSecReturnAttributes as String] = true; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? [String: Any],
+              let user = d[kSecAttrAccount as String] as? String, let pw = (d[kSecValueData as String] as? Data).flatMap({ String(data: $0, encoding: .utf8) }) else { return nil }
+        return URLCredential(user: user, password: pw, persistence: .forSession)
+    }
+    static func save(host: String, user: String, password: String) {
+        guard host != "klassentakt.ch", !user.isEmpty else { return }
+        delete(host: host)
+        var q = query(host); q[kSecAttrAccount as String] = user; q[kSecValueData as String] = Data(password.utf8)
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(q as CFDictionary, nil)
+    }
+    static func delete(host: String) { SecItemDelete(query(host) as CFDictionary) }
 }
