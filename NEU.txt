@@ -1,3 +1,2 @@
-Version 0.4.1
-- Updates kommen neu direkt von klassentakt.ch.
-- Die Mac-App gibt es jetzt auch für Kolleginnen und Kollegen: Download im Personen-Menü von Klassentakt.
+Version 0.4.2
+- Klassentakt startet und läuft neu auch ohne Netz.

@@ -5,7 +5,7 @@ Dünne Hülle um klassentakt.ch (Electron). Klassentakt selbst wird weiter über
 ## Bauen
 - Jeder Push auf `main` baut die App auf GitHub (Reiter **Actions** → letzter Lauf), signiert mit Developer ID und notarisiert.
   - Artefakt **Klassentakt-download**: `Klassentakt-mac.dmg`, `Klassentakt-mac.zip`, `latest.json` → entpacken und mit `ops/download.sh staging|prod <ordner>` (Web-Repo) nach `/download/` hochladen.
-  - Ist die Version in `package.json` neu, entsteht zusätzlich ein GitHub-Release (nur noch für Apps bis 0.4.0).
+  - GitHub-Release (nur für Apps bis 0.4.0) entsteht nur von Hand mit `release=true`. Das Archiv auf `/download/` ist der Normalweg.
 - Lokal (auf einem Mac): `npm ci && npm start` (testen), `npm test`, `npm run dist:mac`.
 
 ## Verteilen an Lehrpersonen

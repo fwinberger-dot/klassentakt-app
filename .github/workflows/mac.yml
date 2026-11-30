@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Auch als GitHub-Release veröffentlichen (Apps bis 0.4.0 aktualisieren sich sofort; nur auf Anweisung von Florian)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -78,7 +83,7 @@ jobs:
           echo "v=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" >/dev/null 2>&1; then echo "neu=nein" >> "$GITHUB_OUTPUT"; else echo "neu=ja" >> "$GITHUB_OUTPUT"; fi
       - name: Release veröffentlichen (nur wenn die Version neu ist)
-        if: steps.ver.outputs.neu == 'ja'
+        if: steps.ver.outputs.neu == 'ja' && inputs.release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
