@@ -16,9 +16,14 @@ on:
       server:
         description: 'Server der Web-App im TestFlight-Build (klassentakt.ch oder z. B. staging.klassentakt.ch)'
         default: klassentakt.ch
+      lokal_getestet:
+        description: 'Bau und XCTest liefen schon auf dem Mac: hier nur signieren und hochladen (spart GitHub-Minuten)'
+        type: boolean
+        default: false
 
 jobs:
   ios:
+    if: inputs.lokal_getestet != true
     runs-on: ${{ inputs.runner || 'macos-26' }}
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +95,8 @@ jobs:
     # Signierter Build für TestFlight. Läuft nur, wenn das iPad-Zertifikat als Secret hinterlegt ist.
     needs: ios
     # Von main – oder von Hand mit dem Schalter testflight=true. Ein Push auf einen Arbeits-Branch lädt nie hoch.
-    if: github.ref == 'refs/heads/main' || inputs.testflight == true
+    # Tests rot = kein Upload. Übersprungen sind sie nur mit lokal_getestet=true (von Hand).
+    if: ${{ !cancelled() && (needs.ios.result == 'success' || (inputs.lokal_getestet == true && needs.ios.result == 'skipped')) && (github.ref == 'refs/heads/main' || inputs.testflight == true) }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     env:
       IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
