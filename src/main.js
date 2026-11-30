@@ -90,6 +90,23 @@ function saveState() {
   try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch {}
 }
 
+/* ---------- Schliessen mit offenem Classroom Screen ---------- */
+// Die Frage muss VOR dem Schliessen kommen: Das Hauptfenster nimmt den Screen mit, ein Abbruch mittendrin
+// liesse die App ohne Fenster zurück.
+let closeOk = false;
+function askCloseScreen(w) {
+  const opt = {
+    type: 'question', buttons: ['Schliessen', 'Abbrechen'], defaultId: 0, cancelId: 1,
+    message: 'Classroom Screen schliessen?', detail: 'Der Screen ist noch offen.',
+  };
+  return (w && !w.isDestroyed() ? dialog.showMessageBoxSync(w, opt) : dialog.showMessageBoxSync(opt)) === 0;
+}
+const mayClose = () => closeOk || updater.restarting() || !beamer.state().open || askCloseScreen(win);
+app.on('before-quit', (e) => {
+  if (!mayClose()) { e.preventDefault(); return; }
+  closeOk = true;
+});
+
 /* ---------- Hauptfenster ---------- */
 function createWindow(startUrl) {
   const st = loadState();
@@ -111,6 +128,11 @@ function createWindow(startUrl) {
   win.once('ready-to-show', () => win.show());
   ['resize', 'move', 'close'].forEach((ev) => win.on(ev, saveState));
 
+  win.on('close', (e) => {
+    if (!mayClose()) { e.preventDefault(); return; }
+    closeOk = true;
+  });
+  win.on('closed', () => { closeOk = false; });
   wireNavigation(win.webContents);
   win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
     if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'), { query: { ziel: url || START_URL } });
@@ -160,6 +182,12 @@ function wireNavigation(wc) {
     e.preventDefault();
     if (/^https?:|^mailto:/.test(url)) shell.openExternal(url);
   };
+  // Der Screen fragt vor dem Schliessen nach (beforeunload). Electron zeigt diese Frage nicht, sondern bleibt
+  // stumm offen. Ist die Frage schon beantwortet (Beenden, Hauptfenster), geht es durch, sonst fragen wir hier.
+  wc.on('will-prevent-unload', (e) => {
+    const w = BrowserWindow.fromWebContents(wc);
+    if (closeOk || askCloseScreen(w)) e.preventDefault(); // preventDefault = trotzdem schliessen
+  });
   wc.on('will-navigate', guard);
   wc.on('will-redirect', guard);
   wc.on('did-create-window', (child, details) => {

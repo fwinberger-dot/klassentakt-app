@@ -36,6 +36,7 @@ function parseLatest(info, base = BASE) {
 }
 
 let busy = false;
+let restart = false; // Selbst-Update beendet die App gerade
 let declined = null; // «Später» gilt bis zum nächsten App-Start
 let getWin = () => null;
 
@@ -137,6 +138,7 @@ async function install(info, onProgress, onRestart = () => {}) {
   onRestart();
   await new Promise((r) => setTimeout(r, 1200)); // «Startet neu …» kurz zeigen
   spawn('/bin/sh', [script, String(process.pid), fresh, target, work], { detached: true, stdio: 'ignore' }).unref();
+  restart = true;
   app.quit();
 }
 
@@ -208,4 +210,4 @@ async function check(manual) {
 
 function init(winGetter) { getWin = winGetter || getWin; wireIpc(); }
 
-module.exports = { init, check, newer, bundlePath, installProblem, swapScript, downloadBase, parseLatest, LATEST_URL };
+module.exports = { restarting: () => restart, init, check, newer, bundlePath, installProblem, swapScript, downloadBase, parseLatest, LATEST_URL };

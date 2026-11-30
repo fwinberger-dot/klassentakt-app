@@ -1,2 +1,3 @@
-Version 0.4.2
+Version 0.4.3
 - Klassentakt startet und läuft neu auch ohne Netz.
+- Beim Beenden mit offenem Classroom Screen fragt die App nach.
