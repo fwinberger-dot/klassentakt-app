@@ -1,3 +1,2 @@
-Version 0.4.3
-- Klassentakt startet und läuft neu auch ohne Netz.
-- Beim Beenden mit offenem Classroom Screen fragt die App nach.
+Version 0.4.4
+- Anmelden mit Apple, Jobnavigator und Google geht jetzt überall gleich.

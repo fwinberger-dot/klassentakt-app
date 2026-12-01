@@ -184,10 +184,10 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
     static func isLogin(_ url: URL?) -> Bool { matches(host(url), loginHosts) }
     static func isGoogleAuth(_ url: URL?) -> Bool { matches(host(url), ["accounts.google.com"]) }
     static func isGoogleStart(_ url: URL?) -> Bool { oauthProvider(url) == "google" }
-    /// Anmeldung über Google oder Microsoft → im Systemfenster (ASWebAuthenticationSession), Rückgabe per Einmal-Code.
+    /// Anmeldung über Apple, Jobnavigator, Google oder Microsoft → bei allen gleich im Systemfenster (ASWebAuthenticationSession), Rückgabe per Einmal-Code.
     static func oauthProvider(_ url: URL?) -> String? {
         guard isApp(url), let p = url?.path else { return nil }
-        for n in ["google", "microsoft"] where p.hasPrefix("/auth/\(n)/start") { return n }
+        for n in ["apple", "jobnavigator", "google", "microsoft"] where p.hasPrefix("/auth/\(n)/start") { return n }
         return nil
     }
     static func isScreen(_ url: URL?) -> Bool {
@@ -497,9 +497,9 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         appLoginSupported { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
-                let name = provider == "microsoft" ? "Microsoft" : "Google"
+                let name = provider.prefix(1).uppercased() + provider.dropFirst()
                 let a = UIAlertController(title: "\(name)-Anmeldung geht gerade nicht",
-                                          message: "Der Weg über das Anmeldefenster ist auf diesem Server noch nicht bereit. Bis dahin: mit Jobnavigator-Passwort oder E-Mail anmelden.",
+                                          message: "Der Weg über das Anmeldefenster ist auf diesem Server noch nicht bereit. Bis dahin: mit E-Mail anmelden.",
                                           preferredStyle: .alert)
                 a.addAction(UIAlertAction(title: "OK", style: .default))
                 self.topController().present(a, animated: true)

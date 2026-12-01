@@ -9,7 +9,7 @@ if (trusted) {
   contextBridge.exposeInMainWorld('klassentaktShell', Object.freeze({
     isShell: true,
     platform: process.platform,
-    shellVersion: '0.4.3',
+    shellVersion: '0.4.4',
     features: Object.freeze(['beamer', 'update', 'offline']),
     beamer: Object.freeze({
       // { open, fullscreen, onDisplay, awake, settings, displays:[{id,label,primary,internal}] }

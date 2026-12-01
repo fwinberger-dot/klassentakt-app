@@ -113,4 +113,12 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(f?.name, "Wochenplan Test.pdf")
         XCTAssertEqual(f?.type, "application/pdf")
     }
+
+    func testAlleAnbieterImSystemfenster() {
+        for n in ["apple", "jobnavigator", "google", "microsoft"] {
+            XCTAssertEqual(MainViewController.oauthProvider(URL(string: "https://klassentakt.ch/auth/\(n)/start?next=%2F")), n)
+        }
+        XCTAssertNil(MainViewController.oauthProvider(URL(string: "https://example.com/auth/apple/start")))
+        XCTAssertNil(MainViewController.oauthProvider(URL(string: "https://klassentakt.ch/auth/apple/callback")))
+    }
 }
