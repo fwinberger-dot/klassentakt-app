@@ -136,12 +136,12 @@ Ich kann das Konto nicht anlegen (Prod und Passwort sind deine Sache).
 
 | | Was | Wer | Stand |
 |---|---|---|---|
-| 1 | Login mit Apple, Google, Jobnavigator auf iPad Build 38 testen | Florian | offen |
-| 2 | iPad am echten Beamer (Kabel und AirPlay) | Florian | offen |
-| 3 | Konto löschen mit einem Wegwerf-Konto in der App | Florian | offen |
-| 4 | Hilfe-Seite /hilfe live (v211) | ich, mit deiner Freigabe | auf staging |
-| 5 | Screenshots neu | ich | in Arbeit |
-| 6 | Manifest: Benutzer-ID ergänzt; Build 39 nach deinen Tests | ich | ergänzt, Build offen |
+| 1 | Login mit Apple, Google, Jobnavigator auf iPad Build 38 testen | Florian | erledigt 5.12. |
+| 2 | iPad am echten Beamer (Kabel und AirPlay) | Florian | Kabel ok (Fix v212), AirPlay und Dokumentenkamera offen |
+| 3 | Konto löschen mit einem Wegwerf-Konto in der App | Florian | erledigt 5.12. |
+| 4 | Hilfe-Seite /hilfe live (v211) | ich, mit deiner Freigabe | live 4.12. |
+| 5 | Screenshots neu | ich | 5 Stück hochgeladen 6.12. |
+| 6 | Manifest: Benutzer-ID ergänzt; Build 39 nach deinen Tests | ich | Build 39 in TestFlight, gewählt |
 | 7 | Demo-Konto anlegen | Florian | offen |
-| 8 | App Store Connect: Eintrag ausfüllen (Abschnitte 1–4), Build wählen, einreichen | Florian | offen |
+| 8 | App Store Connect: Eintrag ausfüllen (Abschnitte 1–4), Build wählen, einreichen | ich, Einreichen mit Florians Ja | ausgefüllt 6.12., Datenschutz veröffentlicht; Demo-Anmeldedaten fehlen |
 | 9 | Nach der Freigabe manuell veröffentlichen | Florian | – |
