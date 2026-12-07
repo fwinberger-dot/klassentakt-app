@@ -85,9 +85,10 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
             topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             topBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            // iPhone: Notch/Dynamic Island (quer) und Home-Indikator freihalten; iPad unverändert randlos.
+            webView.leadingAnchor.constraint(equalTo: Dev.isPhone ? view.safeAreaLayoutGuide.leadingAnchor : view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: Dev.isPhone ? view.safeAreaLayoutGuide.trailingAnchor : view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: Dev.isPhone ? view.safeAreaLayoutGuide.bottomAnchor : view.bottomAnchor),
         ])
 
         toastLabel.alpha = 0
@@ -440,7 +441,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.askBasic(host: host, wrong: wrong, done) }
             return
         }
-        let a = UIAlertController(title: "Test-Server", message: (wrong ? "Zugang stimmt nicht. " : "") + "\(host) ist geschützt. Zugang einmal eingeben – das iPad merkt ihn sich.", preferredStyle: .alert)
+        let a = UIAlertController(title: "Test-Server", message: (wrong ? "Zugang stimmt nicht. " : "") + "\(host) ist geschützt. Zugang einmal eingeben – das \(Dev.name) merkt ihn sich.", preferredStyle: .alert)
         a.addTextField { $0.placeholder = "Benutzer"; $0.autocapitalizationType = .none; $0.autocorrectionType = .no; $0.textContentType = .username }
         a.addTextField { $0.placeholder = "Passwort"; $0.isSecureTextEntry = true; $0.textContentType = .password }
         a.addAction(UIAlertAction(title: "Abbrechen", style: .cancel) { _ in done(.cancelAuthenticationChallenge, nil) })

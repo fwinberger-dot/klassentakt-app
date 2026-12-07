@@ -40,8 +40,13 @@ final class BeamerTests: XCTestCase {
     }
 
     func testPiPWidthClamped() {
-        XCTAssertEqual(BeamerPiP.clampWidth(50), 200)
-        XCTAssertEqual(BeamerPiP.clampWidth(5000), 720)
-        XCTAssertEqual(BeamerPiP.clampWidth(400.4), 400)
+        // iPad 200…720, iPhone 120…300 (kleiner Bildschirm).
+        let r = BeamerPiP.widthRange
+        XCTAssertEqual(r, Dev.isPhone ? 120...300 : 200...720)
+        XCTAssertEqual(BeamerPiP.clampWidth(50), r.lowerBound)
+        XCTAssertEqual(BeamerPiP.clampWidth(5000), r.upperBound)
+        XCTAssertEqual(BeamerPiP.clampWidth(250.4), 250)
+        XCTAssertTrue(r.contains(BeamerPiP.liveSize.width))
+        XCTAssertEqual(BeamerPiP.liveSize.width * 9 / 16, BeamerPiP.liveSize.height)
     }
 }

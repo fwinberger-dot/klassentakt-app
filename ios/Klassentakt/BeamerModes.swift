@@ -94,7 +94,7 @@ final class BeamerPiP: UIView {
     var onMinimizedChange: (() -> Void)?
 
     static let widthKey = "ktPiPBreite", minimizedKey = "ktPiPAus"
-    static let widthRange: ClosedRange<CGFloat> = 200...720
+    static var widthRange: ClosedRange<CGFloat> { Dev.isPhone ? 120...300 : 200...720 }
     static func clampWidth(_ w: CGFloat) -> CGFloat { min(max(w, widthRange.lowerBound), widthRange.upperBound).rounded() }
     static var savedWidth: CGFloat {
         let w = CGFloat(UserDefaults.standard.double(forKey: widthKey))
@@ -105,7 +105,8 @@ final class BeamerPiP: UIView {
     private var liveHeight: NSLayoutConstraint!
     weak var host: MainViewController?
 
-    static let liveSize = CGSize(width: 320, height: 180)
+    /// Standardgrösse: auf dem iPhone klein (16:9), damit der Planer frei bleibt.
+    static var liveSize: CGSize { Dev.isPhone ? CGSize(width: 160, height: 90) : CGSize(width: 320, height: 180) }
 
     init(host: MainViewController) {
         self.host = host
@@ -122,7 +123,7 @@ final class BeamerPiP: UIView {
         live.layer.cornerRadius = 10
         live.accessibilityIdentifier = "pipLive"
         live.isAccessibilityElement = true
-        live.accessibilityLabel = "Beamer-Bild. Antippen, um den Screen auf dem iPad zu steuern."
+        live.accessibilityLabel = "Beamer-Bild. Antippen, um den Screen auf dem \(Dev.name) zu steuern."
         live.accessibilityTraits = .button
         live.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapLive)))
 
@@ -144,9 +145,9 @@ final class BeamerPiP: UIView {
         grip.translatesAutoresizingMaskIntoConstraints = false
         grip.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
 
-        caption.text = "Beamer · antippen zum Steuern"
+        caption.text = Dev.isPhone ? "Beamer · Steuern" : "Beamer · antippen zum Steuern"
         caption.textColor = UIColor(white: 1, alpha: 0.8)
-        caption.font = .systemFont(ofSize: 12, weight: .semibold)
+        caption.font = .systemFont(ofSize: Dev.isPhone ? 11 : 12, weight: .semibold)
 
         let stack = UIStackView(arrangedSubviews: [live, caption])
         stack.axis = .vertical
@@ -181,7 +182,7 @@ final class BeamerPiP: UIView {
     func refresh() {
         let b = Beamer.shared
         isHidden = !b.isExternalConnected || minimized
-        caption.text = b.screenWebView == nil ? "Beamer · antippen öffnet den Screen" : "Beamer · antippen zum Steuern"
+        caption.text = Dev.isPhone ? (b.screenWebView == nil ? "Beamer · Screen öffnen" : "Beamer · Steuern") : (b.screenWebView == nil ? "Beamer · antippen öffnet den Screen" : "Beamer · antippen zum Steuern")
         mirror?.stop()
         mirror = nil
         if !isHidden { mirror = LiveMirror(source: b.externalController.view, target: live, fps: 8) }

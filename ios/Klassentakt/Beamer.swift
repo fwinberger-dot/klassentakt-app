@@ -198,7 +198,7 @@ final class BeamerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.063, green: 0.133, blue: 0.114, alpha: 1) // #10221d wie der Screen
-        placeholder.text = "Klassentakt\n\nClassroom Screen auf dem iPad öffnen."
+        placeholder.text = "Klassentakt\n\nClassroom Screen auf dem \(Dev.name) öffnen."
         placeholder.numberOfLines = 0
         placeholder.textAlignment = .center
         placeholder.textColor = UIColor(white: 1, alpha: 0.75)
@@ -354,6 +354,8 @@ final class ScreenViewController: UIViewController {
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
+    /// iPhone beim Steuern: der Screen hat Beamer-Format (16:9), also quer. Sonst alle Lagen.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { Dev.isPhone && fixed != nil ? .landscape : .all }
 
     override func viewDidLoad() {
         super.viewDidLoad()

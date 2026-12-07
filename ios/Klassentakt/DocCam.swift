@@ -259,11 +259,13 @@ final class DocCamViewController: UIViewController {
         status.font = .systemFont(ofSize: 15, weight: .semibold)
         status.layer.cornerRadius = 16
         status.clipsToBounds = true
+        status.numberOfLines = 0
+        status.textAlignment = .center
         status.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(status)
 
         bar.axis = .horizontal
-        bar.spacing = 10
+        bar.spacing = Dev.isPhone ? 4 : 10
         bar.translatesAutoresizingMaskIntoConstraints = false
         let bg = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
         bg.layer.cornerRadius = 22
@@ -276,7 +278,7 @@ final class DocCamViewController: UIViewController {
         let rotateBtn = UIButton(type: .system); setup(rotateBtn, "Drehen", "rotate.right", #selector(rotate))
         setup(zoomBtn, "1.0×", "plus.magnifyingglass", #selector(resetZoom))
         setup(torchBtn, "Licht", "flashlight.off.fill", #selector(torch))
-        let photoBtn = UIButton(type: .system); setup(photoBtn, capture ? "Auslösen" : "Foto übernehmen", capture ? "camera.circle.fill" : "camera.fill", #selector(photo))
+        let photoBtn = UIButton(type: .system); setup(photoBtn, capture ? "Auslösen" : (Dev.isPhone ? "Foto" : "Foto übernehmen"), capture ? "camera.circle.fill" : "camera.fill", #selector(photo))
         let closeBtn = UIButton(type: .system); setup(closeBtn, "Schliessen", "xmark.circle.fill", #selector(close))
         photoBtn.isHidden = liveOnly
         freezeBtn.isHidden = capture
@@ -294,8 +296,11 @@ final class DocCamViewController: UIViewController {
             bg.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 12),
             bar.topAnchor.constraint(equalTo: bg.contentView.topAnchor, constant: 8),
             bar.bottomAnchor.constraint(equalTo: bg.contentView.bottomAnchor, constant: -8),
-            bar.leadingAnchor.constraint(equalTo: bg.contentView.leadingAnchor, constant: 14),
-            bar.trailingAnchor.constraint(equalTo: bg.contentView.trailingAnchor, constant: -14),
+            bar.leadingAnchor.constraint(equalTo: bg.contentView.leadingAnchor, constant: Dev.isPhone ? 8 : 14),
+            bar.trailingAnchor.constraint(equalTo: bg.contentView.trailingAnchor, constant: Dev.isPhone ? -8 : -14),
+            bg.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -12),
+            status.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 12),
+            status.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -12),
         ])
 
         if capture && allowScan && (VNDocumentCameraViewController.isSupported || TestMode.on) {
@@ -347,8 +352,10 @@ final class DocCamViewController: UIViewController {
         c.imagePlacement = .top
         c.imagePadding = 4
         c.baseForegroundColor = .white
+        if Dev.isPhone { c.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 2, bottom: 4, trailing: 2); c.imagePadding = 2 }
+        let size: CGFloat = Dev.isPhone ? 11 : 13
         c.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
-            var a = a; a.font = UIFont.systemFont(ofSize: 13, weight: .medium); return a
+            var a = a; a.font = UIFont.systemFont(ofSize: size, weight: .medium); return a
         }
         b.configuration = c
         b.addTarget(self, action: action, for: .touchUpInside)
@@ -366,7 +373,7 @@ final class DocCamViewController: UIViewController {
         setTitle(torchBtn, cam.torchOn ? "Licht aus" : "Licht", cam.torchOn ? "flashlight.on.fill" : "flashlight.off.fill")
         if cam.isRunning || cam.isFrozen {
             var t = capture ? "Foto für den Anhang" : Beamer.shared.isExternalConnected ? "● Live auf dem Beamer" : "● Live"
-            if cam.isFrozen { t = "❚❚ Standbild – iPad darf bewegt werden" }
+            if cam.isFrozen { t = "❚❚ Standbild – \(Dev.name) darf bewegt werden" }
             status.text = t
         }
         Beamer.shared.host?.shell.emit("beamer", Beamer.shared.stateForWeb)
