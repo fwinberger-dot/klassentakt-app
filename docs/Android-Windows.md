@@ -87,7 +87,7 @@ Alles in `docs/PlayStore.md` (Web-Repo-Branch): Schlüssel erzeugen und offline 
 
 ## Empfohlene Reihenfolge
 1. **Android-Test starten** (wegen der 14 Tage Wartezeit): `claude/android-twa` nach `main` bringen lassen (Florians Entscheid, 114 Commits Abstand), Schlüssel, Build, Testtrack, 12 Personen werben. Parallel läuft alles andere.
-2. **Windows testen:** Installer aus dem Workflow (von Hand gestartet) oder lokal bauen, auf einem Windows-PC ausprobieren (unsigniert, Warnung wegfallen lassen mit «Trotzdem ausführen»).
+2. **Windows testen:** Installer aus dem Workflow (von Hand gestartet) oder lokal bauen, auf einem Windows-PC ausprobieren (unsigniert: SmartScreen-Warnung über «Weitere Informationen → Trotzdem ausführen» übergehen).
 3. **Signatur entscheiden** (Zertifikat/Artifact Signing/Store) vor jedem Verteilen an Kollegen.
 4. **Web-Repo:** `ops/download.sh` und Download-Seite um Windows erweitern, Installieren-Hinweis für Android.
 5. **Windows-Selbst-Update** erst aktivieren, wenn signiert; bis dahin `win` nicht in `latest.json` aufnehmen (die App zeigt dann nichts an).
