@@ -160,13 +160,21 @@ final class Beamer {
             return
         }
         if let wv = wv, screenOnIPad {
-            // Gleiche Grösse wie am Beamer → nichts bricht um, der Beamer zeigt 1:1 dasselbe.
-            presentModal(wv, fixed: externalController.view.bounds.size)
+            // iPad: gleiche Grösse wie am Beamer → nichts bricht um, der Beamer zeigt 1:1 dasselbe.
+            // iPhone: gleiches Seitenverhältnis, aber höchstens 960 pt breit – sonst wären die Bedienelemente auf dem kleinen Bildschirm winzig (Faktor ~0,36 statt ~0,72).
+            presentModal(wv, fixed: Self.controlSize(beamer: externalController.view.bounds.size, phone: Dev.isPhone))
             mirror = LiveMirror(source: wv, target: externalController.mirrorHost, fps: 20)
         } else {
             dismissModal()
             externalController.setScreen(wv)
         }
+    }
+
+    /// Grösse des Screens beim Steuern: iPad wie der Beamer, iPhone verkleinert auf höchstens 960 pt Breite (gleiches Seitenverhältnis).
+    static func controlSize(beamer: CGSize, phone: Bool) -> CGSize {
+        guard phone, beamer.width > 960, beamer.height > 0 else { return beamer }
+        let k = 960 / beamer.width
+        return CGSize(width: 960, height: (beamer.height * k).rounded())
     }
 
     private func presentModal(_ wv: WKWebView, fixed: CGSize?) {

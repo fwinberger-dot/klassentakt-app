@@ -49,4 +49,13 @@ final class BeamerTests: XCTestCase {
         XCTAssertTrue(r.contains(BeamerPiP.liveSize.width))
         XCTAssertEqual(BeamerPiP.liveSize.width * 9 / 16, BeamerPiP.liveSize.height)
     }
+
+    func testControlSize() {
+        // iPad: wie der Beamer. iPhone: höchstens 960 pt breit, Seitenverhältnis bleibt.
+        XCTAssertEqual(Beamer.controlSize(beamer: CGSize(width: 1920, height: 1080), phone: false), CGSize(width: 1920, height: 1080))
+        XCTAssertEqual(Beamer.controlSize(beamer: CGSize(width: 1920, height: 1080), phone: true), CGSize(width: 960, height: 540))
+        XCTAssertEqual(Beamer.controlSize(beamer: CGSize(width: 1280, height: 800), phone: true), CGSize(width: 960, height: 600))
+        XCTAssertEqual(Beamer.controlSize(beamer: CGSize(width: 800, height: 600), phone: true), CGSize(width: 800, height: 600))
+        XCTAssertEqual(Beamer.controlSize(beamer: .zero, phone: true), .zero)
+    }
 }
