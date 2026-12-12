@@ -33,3 +33,6 @@ Version 0.4.1
 ```
 
 Die erste Zeile muss genau zur Version in package.json passen, sonst wird nichts angezeigt.
+
+## Windows
+Siehe docs/Android-Windows.md. Bauen: `npm run dist:win` (unsigniert), Workflow-Entwurf `.github/workflows/windows.yml` (nur von Hand). Plattform-Weichen: `src/platform.js`.

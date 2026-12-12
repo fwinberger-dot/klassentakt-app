@@ -9,9 +9,10 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/beamer.js && node --check src/updater.js && node --check src/update-preload.js && node --check src/server.js && node --check src/login.js",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/beamer.js && node --check src/updater.js && node --check src/update-preload.js && node --check src/server.js && node --check src/login.js && node --check src/platform.js",
     "dist:mac": "electron-builder --mac --publish never -c.mac.identity=-",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "dist:win": "electron-builder --win --x64 --arm64 --publish never"
   },
   "devDependencies": {
     "electron": "44.7.2",
@@ -52,6 +53,26 @@
         "NSMicrophoneUsageDescription": "Klassentakt braucht das Mikrofon für den Ruhe-Timer.",
         "NSCameraUsageDescription": "Klassentakt braucht die Kamera für die Dokumentenkamera."
       }
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "Klassentakt-${version}-win-${arch}.${ext}",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Klassentakt-${version}-win-${arch}.${ext}"
     },
     "dmg": {
       "title": "Klassentakt ${version}",

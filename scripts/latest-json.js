@@ -5,6 +5,7 @@
 //
 // dist/download/  → für https://klassentakt.ch/download/ (hochladen mit ops/download.sh im Web-Repo):
 //   Klassentakt-mac.dmg, Klassentakt-mac.zip, latest.json (URLs relativ zu /download/)
+//   dazu, wenn die Windows-Installer in dist/ liegen: Klassentakt-win-x64.exe, Klassentakt-win-arm64.exe
 // dist/latest.json → GitHub-Release, nur noch für Apps bis 0.4.0 (lesen latest.json von GitHub)
 const fs = require('fs');
 const path = require('path');
@@ -46,6 +47,17 @@ const latest = {
   dmg: describe(path.join(dl, 'Klassentakt-mac.dmg'), 'Klassentakt-mac.dmg'),
   date,
 };
+// Windows (optional): Installer aus dem Windows-Workflow (Klassentakt-<version>-win-<arch>.exe) in dist/ legen,
+// dann erscheint "win": { x64: {…}, arm64: {…} } (Mac-Apps ignorieren das Feld). Ohne exe: wie bisher.
+const win = {};
+for (const arch of ['x64', 'arm64']) {
+  const src = path.join(dist, `Klassentakt-${v}-win-${arch}.exe`);
+  if (!fs.existsSync(src)) continue;
+  const name = `Klassentakt-win-${arch}.exe`;
+  fs.copyFileSync(src, path.join(dl, name));
+  win[arch] = describe(path.join(dl, name), name);
+}
+if (Object.keys(win).length) latest.win = win;
 fs.writeFileSync(path.join(dl, 'latest.json'), JSON.stringify(latest, null, 2) + '\n');
 
 // GitHub-Release (alte Apps)

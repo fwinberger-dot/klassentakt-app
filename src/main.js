@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const beamer = require('./beamer');
 const updater = require('./updater');
+const plat = require('./platform');
 
 const login = require('./login');
 const server = require('./server');
@@ -224,7 +225,7 @@ function beamerMenu() {
       { type: 'separator' },
       { label: 'Screen automatisch auf den Beamer', type: 'checkbox', checked: s.settings.auto, click: (i) => beamer.setSetting('auto', i.checked) },
       { label: 'Auf dem Beamer im Vollbild', type: 'checkbox', checked: s.settings.fullscreen, click: (i) => beamer.setSetting('fullscreen', i.checked) },
-      { label: 'Mac wach halten, solange der Screen offen ist', type: 'checkbox', checked: s.settings.keepAwake, click: (i) => beamer.setSetting('keepAwake', i.checked) },
+      { label: plat.keepAwakeLabel(), type: 'checkbox', checked: s.settings.keepAwake, click: (i) => beamer.setSetting('keepAwake', i.checked) },
       { type: 'separator' },
       { label: s.displays.length > 1 ? `${s.displays.length} Bildschirme erkannt` : 'Nur ein Bildschirm erkannt (Beamer gespiegelt oder nicht angeschlossen)', enabled: false },
     ],
@@ -247,21 +248,7 @@ function broadcastBeamer() {
 /* ---------- Menü ---------- */
 function buildMenu() {
   const t = [
-    {
-      label: 'Klassentakt',
-      submenu: [
-        { role: 'about', label: 'Über Klassentakt' },
-        { label: 'Nach Updates suchen …', click: () => updater.check(true) },
-        { type: 'separator' },
-        { role: 'services', label: 'Dienste' },
-        { type: 'separator' },
-        { role: 'hide', label: 'Klassentakt ausblenden' },
-        { role: 'hideOthers', label: 'Andere ausblenden' },
-        { role: 'unhide', label: 'Alle einblenden' },
-        { type: 'separator' },
-        { role: 'quit', label: 'Klassentakt beenden' },
-      ],
-    },
+    plat.leadMenu(process.platform, { onUpdate: () => updater.check(true) }),
     {
       label: 'Bearbeiten',
       submenu: [
@@ -290,8 +277,8 @@ function buildMenu() {
       ],
     },
     beamerMenu(),
-    { role: 'windowMenu', label: 'Fenster' },
-    { role: 'help', label: 'Hilfe', submenu: [{ label: 'klassentakt.ch im Browser öffnen', click: () => shell.openExternal(START_URL) }, { type: 'separator' }, { label: `App-Version ${app.getVersion()}`, enabled: false }] },
+    plat.windowMenu(process.platform),
+    { role: 'help', label: 'Hilfe', submenu: plat.helpItems(process.platform, { version: app.getVersion(), onOpenSite: () => shell.openExternal(START_URL), onUpdate: () => updater.check(true), onAbout: () => app.showAboutPanel() }) },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
 }
@@ -303,10 +290,10 @@ if (process.defaultApp && process.argv.length >= 2) {
 } else {
   app.setAsDefaultProtocolClient(PROTOCOL);
 }
-let pendingLink = null;
+let pendingLink = plat.isMac() ? null : plat.deepLinkFromArgv(process.argv); // Windows: Kaltstart mit klassentakt://-Link als Argument
 app.on('open-url', (e, url) => { e.preventDefault(); if (app.isReady() && win) handleDeepLink(url); else pendingLink = url; });
 app.on('second-instance', (_e, argv) => {
-  const link = argv.find((a) => a.startsWith(PROTOCOL + '://'));
+  const link = plat.deepLinkFromArgv(argv);
   if (link) return handleDeepLink(link);
   if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
 });

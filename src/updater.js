@@ -10,6 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
+const plat = require('./platform');
 
 const DOWNLOAD_BASE = 'https://klassentakt.ch/download/';
 
@@ -53,8 +54,13 @@ function bundlePath() {
 }
 
 /** Kann die App sich selbst ersetzen? (nicht aus dem DMG, Ordner beschreibbar) */
-function installProblem() {
-  if (process.platform !== 'darwin') return 'Automatische Updates gibt es nur auf dem Mac.';
+function installProblem(platform = process.platform, arch = process.arch) {
+  if (plat.isWin(platform)) {
+    if (!app.isPackaged) return 'Entwicklungsversion – kein Update.';
+    if (!plat.winArch(arch)) return 'Für diesen Prozessor gibt es kein Windows-Update.';
+    return null; // Installation pro Benutzer, braucht keine Adminrechte
+  }
+  if (!plat.isMac(platform)) return 'Automatische Updates gibt es nur auf Mac und Windows.';
   if (!app.isPackaged) return 'Entwicklungsversion – kein Update.';
   const b = bundlePath();
   if (!b) return 'App-Ordner nicht gefunden.';
@@ -69,7 +75,12 @@ function installProblem() {
 async function fetchLatest() {
   const res = await net.fetch(LATEST_URL + '?t=' + Date.now(), { cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
-  return parseLatest(await res.json());
+  const json = await res.json();
+  if (plat.isWin()) { // Windows: eigener Eintrag «win»; fehlt er, gibt es (noch) kein Windows-Update
+    const w = plat.parseWinLatest(json, plat.winArch(), BASE);
+    return w || { version: '0.0.0', none: true };
+  }
+  return parseLatest(json);
 }
 
 /** zip herunterladen, Fortschritt im Dock, SHA-256 prüfen. */
@@ -120,7 +131,20 @@ rm -rf "$WORK"
 `;
 }
 
+/** Windows: Installer (.exe, NSIS, pro Benutzer) laden, Prüfsumme prüfen, still starten, App beenden. */
+async function installWin(info, onProgress, onRestart = () => {}) {
+  const work = fs.mkdtempSync(path.join(app.getPath('temp'), 'klassentakt-update-'));
+  const exe = path.join(work, 'Klassentakt-Setup.exe');
+  await download(info, exe, onProgress);
+  onRestart();
+  await new Promise((r) => setTimeout(r, 1200));
+  spawn(exe, plat.winInstallerArgs(), { detached: true, stdio: 'ignore' }).unref();
+  restart = true;
+  app.quit();
+}
+
 async function install(info, onProgress, onRestart = () => {}) {
+  if (plat.isWin()) return installWin(info, onProgress, onRestart);
   const target = bundlePath();
   const work = fs.mkdtempSync(path.join(app.getPath('temp'), 'klassentakt-update-'));
   const zip = path.join(work, 'update.zip');
@@ -156,8 +180,8 @@ function openWindow(initial) {
   if (upWin && !upWin.isDestroyed()) { send({}); upWin.show(); upWin.focus(); return; }
   const parent = getWin();
   upWin = new BrowserWindow({
-    width: 440, height: 400, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
-    show: false, title: 'Klassentakt-Update', titleBarStyle: 'hiddenInset', backgroundColor: '#fff4e6',
+    ...plat.updateWindowOptions(),
+    show: false,
     parent: parent && !parent.isDestroyed() ? parent : undefined,
     webPreferences: { preload: path.join(__dirname, 'update-preload.js'), contextIsolation: true, sandbox: true },
   });
@@ -199,7 +223,7 @@ async function check(manual) {
       if (manual) openWindow({ state: 'checkfail', message: e.message });
       return;
     }
-    if (!newer(info.version, app.getVersion())) {
+    if (info.none || !newer(info.version, app.getVersion())) {
       if (manual) openWindow({ state: 'current' });
       return;
     }

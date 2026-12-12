@@ -1,0 +1,47 @@
+name: Windows-App bauen (Entwurf)
+
+# ENTWURF: läuft nur von Hand (Actions → «Windows-App bauen» → Run workflow). Kein Push-Trigger,
+# damit nichts versehentlich startet. Veröffentlicht nichts; die Installer liegen danach als Artefakt.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Installer bauen (x64 und arm64)
+        shell: bash
+        env:
+          # Ohne Zertifikat bleibt der Installer unsigniert (Windows SmartScreen warnt dann «Unbekannter Herausgeber»).
+          # Sobald Florian ein Code-Signing-Zertifikat hat: .pfx als Base64 in die Secrets WIN_CERT_P12_BASE64 / WIN_CERT_PASSWORD.
+          CSC_LINK: ${{ secrets.WIN_CERT_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then echo "Kein Zertifikat: unsigniert (nur für Tests)"; unset CSC_LINK CSC_KEY_PASSWORD; fi
+          npx electron-builder --win --x64 --arm64 --publish never
+      - name: Prüfsummen
+        shell: bash
+        run: cd dist && sha256sum Klassentakt-*-win*.exe | tee SHA256-win.txt
+      # Danach: Dateien in dist/ des Mac-Laufs legen und `node scripts/latest-json.js` (nimmt Klassentakt-<v>-win-<arch>.exe
+      # automatisch als "win" in latest.json auf), dann ops/download.sh (Web-Repo, braucht die win-Dateien in DATEIEN).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Klassentakt-windows
+          path: |
+            dist/Klassentakt-*-win-x64.exe
+            dist/Klassentakt-*-win-arm64.exe
+            dist/Klassentakt-*-win.exe
+            dist/SHA256-win.txt
+          if-no-files-found: error
+          retention-days: 30
