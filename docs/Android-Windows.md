@@ -56,6 +56,15 @@ Das Mac-Verhalten ist unverändert (Tests prüfen das Mac-Menü gegen die bisher
 3. **Test auf einem echten Windows-PC** (x64 und wenn möglich arm64): Installieren, Start, Login über Browser und Rückweg, Beamer, Update-Kette (zwei Versionen auf einem Teststandort `KLASSENTAKT_UPDATE_BASE`).
 4. Freigabe für Web-Repo-Änderungen (`ops/download.sh`, Download-Seite) und später das Hochladen auf `/download/`.
 
+### Signatur-Plan (eingeplant 12.12.2026, Kauf durch Florian)
+- **Microsoft Artifact Signing fällt für Florian als Privatperson weg:** Einzelpersonen nur in USA/Kanada. Nur mit einer eingetragenen Firma (UID, Handelsregister) wäre es möglich, Schweiz laut Quickstart dabei, aber Quellen widersprüchlich, vor Antrag prüfen. Kosten ca. 10 USD/Monat.
+- **Empfehlung: Zertifikat für eine Privatperson (IV/OV) mit Cloud-Signatur**, damit GitHub Actions ohne USB-Token signieren kann:
+  - SSL.com IV Code Signing + eSigner (Cloud-Signatur, Werkzeug CodeSignTool läuft in CI). Preis vor Kauf prüfen.
+  - Alternative Certum «Standard Code Signing in the cloud» (SimplySign): günstiger, aber die Freigabe läuft über die Handy-App und eignet sich schlecht für automatische Builds. Das Open-Source-Angebot von Certum gilt nicht, weil Klassentakt nicht quelloffen ist.
+- **Laufzeit:** seit 2026 höchstens ca. 459 Tage pro Zertifikat, also jährlich erneuern (im Release-Board vermerkt).
+- **Ablauf, sobald gekauft:** Florian macht die Identitätsprüfung und legt die Zugangsdaten selbst als GitHub-Secrets an (Claude sieht sie nie). Dann baut die Leitung den Signierschritt in `windows.yml` (electron-builder `win.sign` mit CodeSignTool), prüft die Signatur mit `signtool verify` im Lauf, und erst danach kommen Windows-Installer und `win` in `latest.json` auf `/download/`.
+- Der bestehende `.pfx`-Weg im Workflow bleibt nur als Rückfall, da neue Zertifikate nicht mehr als Datei ausgeliefert werden.
+
 ## Android
 
 ### Stand der PWA (Web-Repo `main`, geprüft)
